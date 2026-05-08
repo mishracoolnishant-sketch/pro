@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Project Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f9fafb;
+      color: #111827;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    /* ── Topbar ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+    .topbar h1 {
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar .date { font-size: 13px; color: #6b7280; }
+
+    /* ── Stats ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px 18px;
+    }
+    .stat-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+    .stat-val { font-size: 26px; font-weight: 700; }
+
+    /* ── Search ── */
+    .search-wrap { position: relative; margin-bottom: 1.25rem; }
+    .search-wrap input {
+      width: 100%;
+      padding: 9px 12px 9px 38px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: #111827;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-wrap input:focus { border-color: #9ca3af; }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #9ca3af;
+      pointer-events: none;
+      font-size: 16px;
+    }
+
+    /* ── Filters ── */
+    .filters { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .pill {
+      font-size: 13px;
+      padding: 5px 16px;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      background: transparent;
+      color: #6b7280;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { background: #f3f4f6; }
+    .pill.active { background: #111827; color: #fff; border-color: #111827; font-weight: 500; }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #9ca3af;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* ── Project grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 2.5rem;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .card:hover { border-color: #d1d5db; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .icon-html  { background: #FEF3E2; }
+    .icon-react { background: #E3F0FB; }
+    .icon-css   { background: #EAF5F0; }
+    .icon-js    { background: #FFFBEA; }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    .badge-done { background: #dcfce7; color: #166534; }
+    .badge-wip  { background: #dbeafe; color: #1e40af; }
+    .badge-idea { background: #f3f4f6; color: #374151; }
+
+    .card-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .card-desc { font-size: 12px; color: #6b7280; line-height: 1.6; }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .card-type { display: flex; align-items: center; gap: 4px; }
+
+    /* ── Add card ── */
+    .add-card {
+      border: 1.5px dashed #e5e7eb;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      color: #9ca3af;
+      font-size: 14px;
+      min-height: 140px;
+      transition: background 0.15s;
+      background: transparent;
+    }
+    .add-card:hover { background: #f9fafb; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 1.5rem;
+      width: 380px;
+      max-width: 95vw;
+    }
+    .modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 1.2rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { font-size: 13px; color: #374151; font-weight: 500; display: block; margin-bottom: 5px; }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #111827;
+      background: #fff;
+      outline: none;
+      font-family: inherit;
+    }
+    .form-group textarea { resize: vertical; height: 72px; }
+    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.2rem; }
+    .btn-cancel {
+      padding: 7px 18px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 13px;
+      cursor: pointer;
+      color: #6b7280;
+    }
+    .btn-add {
+      padding: 7px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-add:hover { background: #1f2937; }
+
+    /* ── Recents ── */
+    .recents-list {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .recent-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .recent-row:last-child { border-bottom: none; }
+    .recent-row:hover { background: #f9fafb; }
+    .recent-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .recent-name { flex: 1; }
+    .recent-date { color: #9ca3af; font-size: 12px; }
+    .arrow { color: #9ca3af; }
+
+    /* ── Delete btn on card hover ── */
+    .card-actions { display: flex; gap: 6px; }
+    .btn-delete {
+      font-size: 11px;
+      color: #ef4444;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      display: none;
+    }
+    .card:hover .btn-delete { display: inline; }
+
+    @media (max-width: 600px) {
+      body { padding: 1rem; }
+      .topbar { flex-direction: column; align-items: flex-start; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <h1>🗂️ My Dashboard</h1>
+    <span class="date" id="today"></span>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card"><div class="stat-label">Total projects</div><div class="stat-val" id="stat-total">0</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-val" id="stat-done">0</div></div>
+    <div class="stat-card"><div class="stat-label">In progress</div><div class="stat-val" id="stat-wip">0</div></div>
+    <div class="stat-card"><div class="stat-label">Ideas</div><div class="stat-val" id="stat-idea">0</div></div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search" placeholder="Search projects..." oninput="render()" />
+  </div>
+
+  <!-- Filters -->
+  <div class="filters" id="filters">
+    <button class="pill active" onclick="setFilter('all', this)">All</button>
+    <button class="pill" onclick="setFilter('html', this)">HTML</button>
+    <button class="pill" onclick="setFilter('react', this)">React</button>
+    <button class="pill" onclick="setFilter('css', this)">CSS</button>
+    <button class="pill" onclick="setFilter('js', this)">JavaScript</button>
+  </div>
+
+  <!-- Projects -->
+  <div class="section-title">Projects</div>
+  <div class="grid" id="grid"></div>
+
+  <!-- Recents -->
+  <div class="section-title">Recently opened</div>
+  <div class="recents-list" id="recents"></div>
+
+  <!-- Add Project Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>➕ Add New Project</h2>
+      <div class="form-group">
+        <label>Project name</label>
+        <input type="text" id="f-name" placeholder="e.g. Portfolio Site" />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="f-desc" placeholder="What is this project about?"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Type</label>
+        <select id="f-type">
+          <option value="html">HTML</option>
+          <option value="react">React</option>
+          <option value="css">CSS</option>
+          <option value="js">JavaScript</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="f-status">
+          <option value="wip">In Progress</option>
+          <option value="done">Done</option>
+          <option value="idea">Idea</option>
+        </select>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-add" onclick="addProject()">Add Project</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TYPE = {
+      html:  { label: 'HTML',       icon: '🌐', iconClass: 'icon-html'  },
+      react: { label: 'React',      icon: '⚛️', iconClass: 'icon-react' },
+      css:   { label: 'CSS',        icon: '🎨', iconClass: 'icon-css'   },
+      js:    { label: 'JavaScript', icon: '⚡', iconClass: 'icon-js'    },
+    };
+    const STATUS = {
+      done: { label: 'Done',        cls: 'badge-done' },
+      wip:  { label: 'In Progress', cls: 'badge-wip'  },
+      idea: { label: 'Idea',        cls: 'badge-idea' },
+    };
+
+    let projects = [
+      { id: 1, name: 'Portfolio Site',  desc: 'Personal portfolio with animations and contact form', type: 'html',  status: 'done', updated: 'May 6'  },
+      { id: 2, name: 'Weather App',     desc: 'Fetches live weather data using OpenWeather API',     type: 'react', status: 'wip',  updated: 'May 7'  },
+      { id: 3, name: 'Landing Page',    desc: 'Product landing page with hero section',              type: 'html',  status: 'done', updated: 'May 5'  },
+      { id: 4, name: 'Task Tracker',    desc: 'Drag-and-drop kanban board with local storage',       type: 'react', status: 'wip',  updated: 'May 8'  },
+      { id: 5, name: 'CSS Art Gallery', desc: 'Pure CSS illustrations and animations',               type: 'css',   status: 'wip',  updated: 'May 4'  },
+      { id: 6, name: 'Quiz Engine',     desc: 'Dynamic quiz with score tracking and timer',          type: 'js',    status: 'idea', updated: 'May 2'  },
+    ];
+
+    let nextId = 7;
+    let activeFilter = 'all';
+
+    function setFilter(f, btn) {
+      activeFilter = f;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const filtered = projects.filter(p =>
+        (activeFilter === 'all' || p.type === activeFilter) &&
+        (p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))
+      );
+
+      // Stats
+      document.getElementById('stat-total').textContent = projects.length;
+      document.getElementById('stat-done').textContent  = projects.filter(p => p.status === 'done').length;
+      document.getElementById('stat-wip').textContent   = projects.filter(p => p.status === 'wip').length;
+      document.getElementById('stat-idea').textContent  = projects.filter(p => p.status === 'idea').length;
+
+      // Grid
+      const grid = document.getElementById('grid');
+      grid.innerHTML = filtered.map(p => `
+        <div class="card" id="card-${p.id}">
+          <div class="card-top">
+            <div class="card-icon ${TYPE[p.type].iconClass}">${TYPE[p.type].icon}</div>
+            <div class="card-actions">
+              <span class="badge ${STATUS[p.status].cls}">${STATUS[p.status].label}</span>
+              <button class="btn-delete" onclick="deleteProject(${p.id}, event)" title="Delete">✕</button>
+            </div>
+          </div>
+          <div class="card-name">${p.name}</div>
+          <div class="card-desc">${p.desc}</div>
+          <div class="card-meta">
+            <div class="card-type"><span>📄</span>${TYPE[p.type].label}</div>
+            <span>${p.updated}</span>
+          </div>
+        </div>
+      `).join('') + `
+        <div class="add-card" onclick="openModal()">
+          <span style="font-size:20px">＋</span> Add project
+        </div>
+      `;
+
+      // Recents
+      const recents = [...projects].sort((a, b) => b.id - a.id).slice(0, 5);
+      document.getElementById('recents').innerHTML = recents.map((p, i) => `
+        <div class="recent-row" style="${i === recents.length - 1 ? 'border-bottom:none' : ''}">
+          <div class="recent-icon ${TYPE[p.type].iconClass}">${TYPE[p.type].icon}</div>
+          <span class="recent-name">${p.name}</span>
+          <span class="badge ${STATUS[p.status].cls}">${STATUS[p.status].label}</span>
+          <span class="recent-date">${p.updated}</span>
+          <span class="arrow">→</span>
+        </div>
+      `).join('');
+    }
+
+    function openModal() {
+      document.getElementById('modal').classList.add('open');
+      document.getElementById('f-name').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+      document.getElementById('f-name').value = '';
+      document.getElementById('f-desc').value = '';
+    }
+
+    function addProject() {
+      const name = document.getElementById('f-name').value.trim();
+      const desc = document.getElementById('f-desc').value.trim();
+      const type = document.getElementById('f-type').value;
+      const status = document.getElementById('f-status').value;
+      if (!name) { document.getElementById('f-name').focus(); return; }
+      const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      projects.unshift({ id: nextId++, name, desc: desc || 'No description.', type, status, updated: today });
+      closeModal();
+      render();
+    }
+
+    function deleteProject(id, e) {
+      e.stopPropagation();
+      if (confirm('Delete this project?')) {
+        projects = projects.filter(p => p.id !== id);
+        render();
+      }
+    }
+
+    // Close modal on overlay click
+    document.getElementById('modal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    // Date
+    document.getElementById('today').textContent = new Date().toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric'
+    });
+
+    // Enter key in modal
+    document.getElementById('f-name').addEventListener('keydown', e => { if (e.key === 'Enter') addProject(); });
+
+    render();
+  </script>
+</body>
+</html>
